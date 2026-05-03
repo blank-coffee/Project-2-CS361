@@ -1,60 +1,103 @@
 import java.util.*;
 
 public class Dijkstra {
-    private static int min(int[] dist, boolean[] seen){
-        int min = -1;
-        for (int i = 0; i < dist.length; i++) {
-            if (seen[i]) continue;
-            if (min == -1 || dist[i] < dist[min]) min = i;
+
+    public record Result(int[] dist, int[] root) {
+        public List<Integer> getPath(int target){
+            LinkedList<Integer> path = new LinkedList<>();
+            if (dist[target] == Integer.MAX_VALUE) return path;
+            for (int i = target; i != -1; i = root[i]) path.addFirst(i);
+            return path;
         }
-        return min;
     }
 
-    public static int[] runArray(Graph.MtrxGraph graph, int start){
-        int[] dist = new int[graph.size()];
-        boolean[] seen = new boolean[graph.size()];
-        Arrays.fill(dist, Integer.MAX_VALUE);
-        dist[start] = 0;
-
-        for (int count = 0; count < graph.size(); count++) {
-            int curr = min(dist, seen);
-            if (curr == -1 || dist[curr] == Integer.MAX_VALUE) break; //No unvisited neighbors or bridge dest rest
-            seen[curr] = true;
-
-            for (int next = 0; next < graph.size(); next++) {
-                if (seen[next] || graph.mtrx()[curr][next] == -1) continue; //If seen or no edge exists
-
-                int cost = dist[curr] + graph.mtrx()[curr][next];
-                if (cost < dist[next]) dist[next] = cost;
-            }
+    private record Context(int size, int[] dist, int[] root, boolean[] seen) {
+        public Context(int size, int start) {
+            this(size, new int[size], new int[size], new boolean[size]);
+            Arrays.fill(dist, Integer.MAX_VALUE);
+            Arrays.fill(root, -1);
+            dist[start] = 0;
         }
-        return dist;
+        public Result toResult() { return new Result(dist, root); }
     }
 
-    public static int[] runHeap(Graph.ListGraph graph, int start){
-        int[] dist = new int[graph.size()];
-        Arrays.fill(dist, Integer.MAX_VALUE);
-        dist[start] = 0;
 
-        var heap = new PriorityQueue<>(Comparator.comparingInt(Graph.Edge::weight));
-        heap.add(new Graph.Edge(start, 0));
+    private static int min(Context ctx){
+        int m = -1;
+        for (int i = 0; i < ctx.size(); i++) {
+            if (ctx.seen()[i]) continue;
+            if (m == -1 || ctx.dist()[i] < ctx.dist()[m]) m = i;
+        }
+        return m;
+    }
 
-        while (!heap.isEmpty()) {
-            Graph.Edge curr = heap.poll(); //Move to closest neighbor
-            int cNode = curr.dest();
+    public static Result runArrMtrx(Graph.MtrxGraph graph, int start){
+        Context ctx = new Context(graph.size(), start);
 
-            if (curr.weight() > dist[cNode]) continue; //Shorter path already found
+        for (int i = 0; i < ctx.size(); i++) {
+            int curr = min(ctx);
+            if (curr == -1 || ctx.dist()[curr] == Integer.MAX_VALUE) break;
 
-            for (Graph.Edge edge : graph.list().get(cNode)) {
-                int nNode = edge.dest();
-                int cost = dist[cNode] + edge.weight();
+            ctx.seen()[curr] = true;
+            for (int next = 0; next < ctx.size(); next++) {
+                int nEdge = graph.mtrx()[curr][next];
+                if (nEdge == -1 || ctx.seen()[next]) continue;
 
-                if (cost < dist[nNode]) {
-                    dist[nNode] = cost;
-                    heap.add(new Graph.Edge(nNode, cost));
+                int cost = ctx.dist()[curr] + nEdge;
+                if (cost < ctx.dist()[next]) {
+                    ctx.dist()[next] = cost;
+                    ctx.root()[next] = curr;
                 }
             }
         }
-        return dist;
+        return ctx.toResult();
+    }
+
+    public static Result runListMtrx(Graph.ListGraph graph, int start){
+        Context ctx = new Context(graph.size(), start);
+
+        for (int i = 0; i < ctx.size(); i++) {
+            int curr = min(ctx);
+            if (curr == -1 || ctx.dist()[curr] == Integer.MAX_VALUE) break;
+
+            ctx.seen()[curr] = true;
+            for (Graph.Edge edge : graph.list().get(curr)) {
+                int next = edge.dest();
+                if (ctx.seen()[next]) continue;
+
+                int cost = ctx.dist()[curr] + edge.weight();
+                if (cost < ctx.dist()[next]) {
+                    ctx.dist()[next] = cost;
+                    ctx.root()[next] = curr;
+                }
+            }
+        }
+        return ctx.toResult();
+    }
+
+    public static Result runHeap(Graph.ListGraph graph, int start){
+        Context ctx = new Context(graph.size(), start);
+        var heap = new PriorityQueue<>(Comparator.comparingInt(Graph.Edge::weight));
+
+        heap.add(new Graph.Edge(start, 0));
+
+        while (!heap.isEmpty()) {
+            int curr = heap.poll().dest();
+            if (ctx.seen()[curr]) continue;
+
+            ctx.seen()[curr] = true;
+            for (Graph.Edge nEdge : graph.list().get(curr)) {
+                int next = nEdge.dest();
+                if (ctx.seen()[next]) continue;
+
+                int cost = ctx.dist()[curr] + nEdge.weight();
+                if (cost < ctx.dist()[next]) {
+                    ctx.dist()[next] = cost;
+                    ctx.root()[next] = curr;
+                    heap.add(new Graph.Edge(next, cost));
+                }
+            }
+        }
+        return ctx.toResult();
     }
 }
