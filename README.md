@@ -4,6 +4,10 @@ Dijkstra's algorithm applied and measured using various tests.
 
 Analysis Document: https://unmm-my.sharepoint.com/:w:/g/personal/jgriego21_unm_edu/IQDR5wXciJpNQKI-H2d36D0UAUZRltdI7uHMYZnR0s1rOcg?e=KDNdxe
 
+## How to use
+
+Simply open this project in intellij and hit run on Main in the src directory.
+
 ## Summary of Work
 
 This project implemented and compared two versions of Dijkstra’s shortest‑path algorithm: an array‑based version using both adjacency lists and adjacency matrices, and a priority‑queue version using a binary min‑heap. The goal was to evaluate how data structure choice affects performance on graphs of different sizes and densities.
