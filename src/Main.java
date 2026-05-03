@@ -32,6 +32,7 @@ void test(String graph, Graph.ListGraph list, Graph.MtrxGraph mtrx){
 
     if (!Arrays.equals(mRes.data().dist(), hRes.data().dist())) System.out.println("ERROR: Mismatch");
     else {
+        System.out.println("Distances: " + Arrays.toString(mRes.data().dist()));
         int end = mRes.data().dist().length - 1;
         System.out.printf("Final Path: %s%n", mRes.data().getPath(end));
     }
